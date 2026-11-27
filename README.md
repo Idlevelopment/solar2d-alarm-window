@@ -21,7 +21,7 @@ plugins = {
     ["plugin.alarmWindow"] = {
         publisherId = "com.idleveloping",
         supportedPlatforms = {
-            android = { url = "https://github.com/sayonara-dev/solar2d-alarm-window/releases/download/v1.0.0/android.tgz" },
+            android = { url = "https://github.com/Idlevelopment/solar2d-alarm-window/releases/download/v1.0.0/android.tgz" },
         },
     },
 },
