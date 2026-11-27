@@ -1,0 +1,68 @@
+# Builds dist/android.tgz with build.sh on every push / pull request and keeps it as a workflow artifact.
+# A pushed tag v* also publishes it to the GitHub Release of that tag (created when missing), at the URL
+# build.settings points to: releases/download/<tag>/android.tgz.
+#
+# Solar2D's classes come from CoronaCards.aar of the Solar2D GitHub release SOLAR2D_BUILD (compile only,
+# never packed into the plugin), android.jar from the runner's Android SDK.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  SOLAR2D_BUILD: "3739"
+  SOLAR2D_VERSION: "2026.3739"
+  ANDROID_PLATFORM: "android-36"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the release upload on a tag
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android platform
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -f "$ANDROID_HOME/platforms/$ANDROID_PLATFORM/android.jar" ]; then
+            yes | "$SDKMANAGER" "platforms;$ANDROID_PLATFORM" > /dev/null
+          fi
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/$ANDROID_PLATFORM/android.jar" >> "$GITHUB_ENV"
+
+      - name: Solar2D classes (CoronaCards.aar)
+        run: |
+          mkdir -p "$RUNNER_TEMP/solar2d"
+          curl -sfL -o "$RUNNER_TEMP/solar2d/cc.zip" \
+            "https://github.com/coronalabs/corona/releases/download/$SOLAR2D_BUILD/CoronaCards-Android-$SOLAR2D_VERSION.zip"
+          unzip -q "$RUNNER_TEMP/solar2d/cc.zip" -d "$RUNNER_TEMP/solar2d"
+          echo "CORONA_AAR=$RUNNER_TEMP/solar2d/CoronaCards.aar" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: JDK_BIN="$JAVA_HOME/bin" bash build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/android.tgz
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/android.tgz --clobber
+          else
+            gh release create "$TAG" dist/android.tgz --title "$TAG" --generate-notes
+          fi

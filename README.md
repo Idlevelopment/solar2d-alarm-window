@@ -47,4 +47,9 @@ instead of 75% of the delay.
 ## Build
 
 `bash build.sh` → `dist/android.tgz`. Needs a JDK (javac 17), `android.jar` and Solar2D's `Corona.aar`; paths are
-overridable with `JDK_BIN`, `ANDROID_JAR`, `CORONA_AAR`. Upload `dist/android.tgz` to a GitHub Release.
+overridable with `JDK_BIN`, `ANDROID_JAR`, `CORONA_AAR`.
+
+CI (`.github/workflows/build.yml`) runs the same script on every push and pull request (Solar2D's classes from
+`CoronaCards.aar` of a Solar2D GitHub release) and keeps `android.tgz` as a workflow artifact. To release: push a
+tag, e.g. `git tag v1.0.1 && git push origin v1.0.1`; the workflow attaches `android.tgz` to that tag's GitHub
+Release (creates it when missing). Then point `build.settings` to `releases/download/v1.0.1/android.tgz`.
