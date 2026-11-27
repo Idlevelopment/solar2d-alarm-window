@@ -1,0 +1,3 @@
+dependencies {
+    // No dependencies: only android.app.AlarmManager and Solar2D's own notification classes.
+}
